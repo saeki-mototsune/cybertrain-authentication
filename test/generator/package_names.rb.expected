@@ -1,0 +1,5 @@
+ok   a release of the catalog newer than spin.toml's version does not pass
+ok   the catalog has the package's release and its generators, which are not the framework's
+ok   the README has the command the framework prints
+ok   no program, no gen and no update asks for the package
+4 tests, 15 assertions, 0 failures

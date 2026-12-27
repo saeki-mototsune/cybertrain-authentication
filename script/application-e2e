@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Drives an application made by `cybertrain generate authentication` from
+# end to end, once per VARIANT: a new app (a checkout of CyberTrain as its
+# framework, this package added by `spin add`) with a scaffold, the
+# generator, `db migrate`, `build`, gen --check, every test the app has run
+# by `cybertrain test --compiled` (one program), then the built binary served
+# on a free port and probed with curl and the user command, and a password
+# reset whose mail the server's job thread sends to an SMTP receiver
+# (cybertrain/test/smtp_receiver.rb, run by CRuby) on another free port, then
+# the account page (a new address and password, which signs a second browser
+# out, then the account deleted with the password). The first failure stops
+# it with a non-zero status and leaves the app's directory in place to look
+# at.
+#
+#   signup       generate authentication (the sign-up page)
+#   invite       generate authentication --invite-only (the boot warning and
+#                /setup with its one-time token while no user exists, the
+#                user command reading the password from stdin, /setup gone
+#                once a user exists)
+#   confirmable  generate authentication --confirmable: a sign-up whose mailed
+#                link confirms the address (the sign-in refused until then),
+#                and a new address that takes effect once its own link is
+#                opened
+#
+# The upgrade04 ones each start from their own copy of
+# test/fixtures/auth_04_app (a sign-up app v0.4.1 generated), this package
+# added to it:
+#
+#   upgrade04-patch
+#                today's generator run over the copy: its printed diffs
+#                applied with patch -p1 and 0.4's test files that the
+#                generator names as replaced deleted, then db migrate, build
+#                and `cybertrain test --compiled`
+#   upgrade04-force
+#                the same with --force (which deletes them itself), then
+#                the tree compared with a patched copy's, file for file:
+#                the same files with the same bytes but for the
+#                generator's output, patch's log and the add-columns
+#                migration's timestamp. Not built: the tree that compiles
+#                is upgrade04-patch's, which CI runs in the same job
+#   upgrade04-backstop
+#                a copy migrated by 0.4's migrations with a user in it, run
+#                with --confirmable: the add-columns migration keeps the
+#                user and counts it as confirmed; with every diff applied
+#                but the sessions controller's, the concern still signs no
+#                unconfirmed account in (one test, `cybertrain test --compiled
+#                FILE`, whose program compiles the app with 0.4's controller)
+#   upgrade04-confirmable
+#                the same copy (made again, its own), with the sessions
+#                controller's diff applied too: the app builds and every
+#                test passes
+#
+# The served variants also check what a released app relies on: spin.lock
+# written by `cybertrain new`, `db status`, the digested stylesheet served
+# with an immutable cache-control, /up.html (Kamal's health check) and the
+# binary starting in the production environment.
+#
+# This was CyberTrain's script/auth-e2e while it held the generator. Its
+# scenarios are in script/e2e.d/ here: auth_served.sh, auth_upgrade04.sh, and
+# auth.sh, what they share. Progress lines, failures, the CLI and the server
+# are the checkout's script/e2e.d/lib.sh. Every line of progress carries the
+# seconds since its variant started (`+Ns`).
+#
+# CYBERTRAIN_ROOT is the checkout, ../CyberTrain unless set. Its CLI is run
+# (`ruby -I`), or, with CYBERTRAIN_E2E_CLI=gem, the `cybertrain` on PATH. A
+# CyberTrain that still has a generator of that name runs its own and never
+# this package's: that is refused before anything is made. Needs the
+# sqlite3 command and patch. Each variant builds the app and its tests, at
+# the same time: minutes, not seconds.
+#
+# usage: script/application-e2e VARIANT...
+set -euo pipefail
+
+VARIANTS="signup, invite, confirmable, upgrade04-patch, upgrade04-force, upgrade04-backstop, upgrade04-confirmable"
+if [ $# -eq 0 ]; then
+  echo "usage: script/application-e2e VARIANT... ($VARIANTS)" >&2
+  exit 2
+fi
+for variant in "$@"; do
+  case "$variant" in
+    signup | invite | confirmable | upgrade04-patch | upgrade04-force | upgrade04-backstop | upgrade04-confirmable) ;;
+    *)
+      echo "application-e2e: unknown variant $variant ($VARIANTS)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+AUTH_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$AUTH_ROOT/../CyberTrain}
+if [ ! -f "$framework/script/e2e.d/lib.sh" ]; then
+  echo "application-e2e: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+
+# e2e_init sets ROOT, the framework of every app, to the checkout lib.sh is in.
+# shellcheck source=/dev/null
+. "$framework/script/e2e.d/lib.sh"
+e2e_init application-e2e
+# shellcheck disable=SC2034 # script/e2e.d/auth_served.sh reads it
+SECRET=application-e2e-secret-application-e2e-secret
+
+e2e_use_cli
+
+# shellcheck source=script/e2e.d/auth.sh
+. "$AUTH_ROOT/script/e2e.d/auth.sh"
+# shellcheck source=script/e2e.d/auth_served.sh
+. "$AUTH_ROOT/script/e2e.d/auth_served.sh"
+# shellcheck source=script/e2e.d/auth_upgrade04.sh
+. "$AUTH_ROOT/script/e2e.d/auth_upgrade04.sh"
+
+# Fails when `cybertrain generate authentication` would not run this package's
+# generator, asked in a directory whose spin.toml names the package. What
+# generate --help printed there comes first: it says why.
+expect_own_generator() {
+  local dir help listed="" failed="" command="the cybertrain command of $ROOT"
+  if [ "${CYBERTRAIN_E2E_CLI:-checkout}" = gem ]; then command="the cybertrain command $(type -P cybertrain)"; fi
+  dir=$(e2e_workdir application-e2e-generators)
+  printf '[package]\nname = "probe"\nversion = "0.1.0"\n\n[dependencies]\ncybertrain-authentication = { path = "%s" }\n' \
+    "$AUTH_ROOT" > "$dir/spin.toml"
+  help=$(cd "$dir" && cybertrain generate --help 2>&1) || failed="$command failed in generate --help"
+  rm -rf "$dir"
+  if [ -z "$failed" ]; then
+    listed=$(printf '%s\n' "$help" | grep ' cybertrain-authentication ') || failed="$command does not list this package's generator"
+  fi
+  case "$listed" in
+    *"not used"*) failed="$command has a generator of its own, which would run in place of this package's:$listed" ;;
+  esac
+  [ -n "$failed" ] || return 0
+  printf '%s\n' "$help" >&2
+  fail "$failed"
+}
+
+# `run_upgrade04 SCENARIO`: patch, force, backstop, confirmable.
+run_upgrade04() {
+  WORK=$(e2e_workdir "application-e2e-$VARIANT")
+  E2E_LEFT=$WORK
+  SERVER_LOG=""
+  step "the 0.4 app's copies in $WORK"
+  "upgrade04_$1"
+  cd "$ROOT"
+  rm -rf "$WORK"
+  step "PASS"
+}
+
+# signup, invite, confirmable: the app generated, built and tested, then
+# served (script/e2e.d/auth_served.sh, whose functions share these locals).
+run_served() {
+  # shellcheck disable=SC2034 # read by the functions this one calls
+  local flag="" base port jar reset_jar setup_token="" mails reset_mail
+  [ "$VARIANT" = "invite" ] && flag="--invite-only"
+  # shellcheck disable=SC2034
+  [ "$VARIANT" = "confirmable" ] && flag="--confirmable"
+  WORK=$(e2e_workdir "application-e2e-$VARIANT")
+  # shellcheck disable=SC2034 # lib.sh's fail names it
+  E2E_LEFT=$WORK
+  # shellcheck disable=SC2034 # and shows its end
+  SERVER_LOG=""
+  served_generate
+  build_and_test
+  served_start
+  served_signed_out
+  if [ "$VARIANT" = "confirmable" ]; then served_confirmable_signup; fi
+  served_user_command
+  served_admin
+  served_password_reset
+  served_account
+  stop_server
+  unset CYBERTRAIN_SECRET_KEY_BASE
+  cd "$ROOT"
+  rm -rf "$WORK"
+  step "PASS"
+}
+
+expect_own_generator
+for VARIANT in "$@"; do
+  e2e_scenario "$VARIANT"
+  case "$VARIANT" in
+    upgrade04-*) run_upgrade04 "${VARIANT#upgrade04-}" ;;
+    *) run_served ;;
+  esac
+done
+# shellcheck disable=SC2034 # lib.sh's step and fail read it
+E2E_SCENARIO=""
+echo "application-e2e: PASS ($*) in ${SECONDS}s"

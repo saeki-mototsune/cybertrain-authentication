@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # CyberTrain changes without this repository: its main is tried weekly.
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+    inputs:
+      framework_ref:
+        description: "CyberTrain's branch, tag or commit to run on (empty: the default)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  # CyberTrain's branch that takes this generator out, until it is merged;
+  # then main, which the weekly run tries already.
+  FRAMEWORK_REF: ${{ inputs.framework_ref || (github.event_name == 'schedule' && 'main' || 'claude/project-thread-lwg2vh') }}
+  # Not CyberTrain: on macOS's disk that is this repository's own cybertrain/.
+  CYBERTRAIN_ROOT: framework
+
+jobs:
+  # Whether the applications are built: not for a pull request that changes
+  # documents alone.
+  changes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      application: ${{ steps.files.outputs.application }}
+    steps:
+      # A pull request's commit is its merge into the base, whose first parent
+      # is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: files
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          application=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            printf '%s\n' "$files"
+            if ! grep -qvE '^(.*\.md|LICENSE)$' <<< "$files"; then application=false; fi
+          fi
+          echo "application=$application" | tee -a "$GITHUB_OUTPUT"
+
+  # What the generator writes, which needs Ruby alone.
+  generator:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the libraries CyberTrain loads
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - run: script/generator-test
+
+  # An application with the generated authentication, built, tested, served
+  # and driven by curl; and the generator over an application of 0.4. One
+  # runner a leg, as they were in CyberTrain's CI: each compiles a whole
+  # application or two. upgrade04-force compares its tree with a patched
+  # copy's, the tree that upgrade04-patch builds, so it compiles nothing.
+  application:
+    needs: changes
+    if: needs.changes.outputs.application == 'true'
+    name: application (${{ matrix.variants }})
+    strategy:
+      fail-fast: false
+      matrix:
+        variants:
+          - signup
+          - invite
+          - confirmable
+          - upgrade04-patch upgrade04-force
+          - upgrade04-backstop
+          - upgrade04-confirmable
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the application compiles against, and the sqlite3 command
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev sqlite3 zlib1g-dev libssl-dev
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - env:
+          VARIANTS: ${{ matrix.variants }}
+        run: |
+          # shellcheck disable=SC2086 # a leg's variants are words
+          script/application-e2e $VARIANTS
