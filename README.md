@@ -66,6 +66,10 @@ the diffs of both are printed. With it, both files are changed, unless you
 edited the block: then it is left alone also with `--force`, and both diffs are
 printed, to apply by hand.
 
+The tests that 0.4 generated are replaced by new ones under other names. With
+`--force` the generator deletes the old files, edited or not. Without it, it
+only names them, each with the file that replaces it, and you delete them.
+
 The lines that `cybertrain generate agent_tokens`, of
 [cybertrain-agent](https://github.com/saeki-mototsune/cybertrain-agent), added
 to these files are kept, also with `--force`.

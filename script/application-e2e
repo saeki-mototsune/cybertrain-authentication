@@ -111,18 +111,25 @@ e2e_use_cli
 . "$AUTH_ROOT/script/e2e.d/auth_upgrade04.sh"
 
 # Fails when `cybertrain generate authentication` would not run this package's
-# generator, asked in a directory whose spin.toml names the package.
+# generator, asked in a directory whose spin.toml names the package. What
+# generate --help printed there comes first: it says why.
 expect_own_generator() {
-  local dir listed
+  local dir help listed="" failed="" command="the cybertrain command of $ROOT"
+  if [ "${CYBERTRAIN_E2E_CLI:-checkout}" = gem ]; then command="the cybertrain command $(type -P cybertrain)"; fi
   dir=$(e2e_workdir application-e2e-generators)
   printf '[package]\nname = "probe"\nversion = "0.1.0"\n\n[dependencies]\ncybertrain-authentication = { path = "%s" }\n' \
     "$AUTH_ROOT" > "$dir/spin.toml"
-  listed=$(cd "$dir" && cybertrain generate --help) || fail "cybertrain generate --help"
+  help=$(cd "$dir" && cybertrain generate --help 2>&1) || failed="$command failed in generate --help"
   rm -rf "$dir"
-  listed=$(printf '%s\n' "$listed" | grep ' cybertrain-authentication ') || fail "cybertrain generate --help does not list this package's generator"
+  if [ -z "$failed" ]; then
+    listed=$(printf '%s\n' "$help" | grep ' cybertrain-authentication ') || failed="$command does not list this package's generator"
+  fi
   case "$listed" in
-    *"not used"*) fail "$ROOT has a generator of its own, which would run in place of this package's:$listed" ;;
+    *"not used"*) failed="$command has a generator of its own, which would run in place of this package's:$listed" ;;
   esac
+  [ -n "$failed" ] || return 0
+  printf '%s\n' "$help" >&2
+  fail "$failed"
 }
 
 # `run_upgrade04 SCENARIO`: patch, force, backstop, confirmable.

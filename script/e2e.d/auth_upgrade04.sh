@@ -166,8 +166,8 @@ RUBY
 
 # The one test, with 0.4's sessions controller: its program compiles the
 # app in that state, whose release build is not made (the fully patched
-# copy's is, upgrade04_confirmable). A leg of its own in CI
-# (auth-upgrade04-backstop), beside upgrade04-confirmable: each starts from
+# copy's is, upgrade04_confirmable). A job of its own in CI
+# (upgrade04-backstop), beside upgrade04-confirmable: each starts from
 # its own copy, so the two compile at the same time on two runners.
 upgrade04_backstop() {
   upgrade04_confirmable_copy backstop
