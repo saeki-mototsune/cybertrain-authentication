@@ -81,12 +81,19 @@ signed links, the session and its lifetime, `rate_limit`, the mailers,
 ```sh
 script/generator-test                  # every test; they need Ruby and no Spinel
 script/generator-test upgrade check    # these ones
+script/application-e2e signup          # an application, end to end
 ```
 
-The tests use a checkout of CyberTrain in `../CyberTrain`, or in
-`CYBERTRAIN_ROOT`. CI (`.github/workflows/ci.yml`) runs them on the CyberTrain
-branch or release that `FRAMEWORK_REF` names, and once a week on CyberTrain's
-main.
+`script/application-e2e VARIANT...` makes an application with the generator,
+builds it, runs its tests, serves it and drives it with curl, or runs the
+generator over an application of 0.4 and builds that; its first lines say what
+each variant does. It needs Spinel, the `sqlite3` command and `patch`, and
+takes some ten minutes a variant.
+
+Both use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`.
+CI (`.github/workflows/ci.yml`) runs them on the CyberTrain branch or release
+that `FRAMEWORK_REF` names, and once a week on CyberTrain's main. A pull
+request that changes documents alone runs the generator's tests only.
 
 ## License
 
