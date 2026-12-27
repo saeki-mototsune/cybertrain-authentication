@@ -102,7 +102,7 @@ test "a new password ends the tokens, and a program's request has its user" do
   assert_includes user, "\n  after_rollback { |user| nil }\n\n  MIN_PASSWORD_LENGTH = 8\n"
   assert user.end_with?("    AgentToken.where(user_id: id).delete_all if replaced == 1\n    nil\n  end\nend\n")
   concern = read("signup/#{AGENT_EDITS_CONCERN}")
-  assert_includes concern, "    @current_session = nil\n    @current_user = nil\n    return resume_agent if agent_request?\n    id = session[:session_id]\n"
+  assert_includes concern, "    @current_session = nil\n    @current_user = nil\n    return resume_agent if agent_request?\n    id = session[:session_id].to_s\n"
   assert_includes concern, "  def resume_agent\n    user = User.find_by(id: agent_user_id)\n    if user.nil?\n      head :forbidden\n    else\n" \
                            "      @current_user = user\n    end\n    nil\n  end\n\n  # Sends a visitor to the sign-in page"
   assert_includes read("confirm/#{AGENT_EDITS_CONCERN}"), "    if user.nil? || !user.confirmed?\n      head :forbidden\n"
