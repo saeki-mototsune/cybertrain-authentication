@@ -1,0 +1,4 @@
+ok   the command finds the generator in the package, and gives it its options
+ok   --help says what it does, and writes nothing
+ok   another argument is refused with the usage, before anything is written
+3 tests, 20 assertions, 0 failures
