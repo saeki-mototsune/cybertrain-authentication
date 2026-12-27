@@ -1453,7 +1453,7 @@ test "an unknown flag is refused before writing; --force is taken" do
   assert_equal 1, Dir.chdir("flags") { GenerateCommand.run(["--force", "--forced"]) }
   refute File.exist?("flags/app/models/user.rb")
   # On a new application --force has nothing to overwrite
-  # (test/cli_authentication_upgrade.rb runs it over a 0.4 one).
+  # (test/generator/upgrade.rb runs it over a 0.4 one).
   assert_equal 0, Dir.chdir("flags") { GenerateCommand.run(["--invite-only", "--confirmable", "--force"]) }
   assert File.exist?("flags/app/models/user.rb")
   assert File.exist?("flags/app/controllers/confirmations_controller.rb")
@@ -2263,7 +2263,7 @@ test "--confirmable writes the confirmation files and columns" do
   assert_equal AUTH_FILES, CONF_FILES - CONF_ONLY_FILES
   CONF_FILES.each { |f| assert(File.exist?("conf/#{f}"), "missing #{f}") }
   # The two columns, for a new application's users table (an older one's
-  # upgrade is test/cli_authentication_upgrade.rb's).
+  # upgrade is test/generator/upgrade.rb's).
   assert_equal <<~RUBY, read("conf/db/migrate/20260925120000_create_users.rb")
     class CreateUsers < Cybertrain::Migration::Base
       def change

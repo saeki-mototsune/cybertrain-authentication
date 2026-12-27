@@ -59,6 +59,13 @@ write is left alone, and its diff is printed; `patch -p1` applies the whole
 output. With `--force` it overwrites those files instead, so commit your work
 first.
 
+In an application that 0.4 generated, `include Authentication` takes the place
+of the authentication block in `ApplicationController`, and `config/routes.rb`
+gets the line of the jobs page, which needs that include. Without `--force`,
+the diffs of both are printed. With it, both files are changed, unless you
+edited the block: then it is left alone also with `--force`, and both diffs are
+printed, to apply by hand.
+
 The lines that `cybertrain generate agent_tokens`, of
 [cybertrain-agent](https://github.com/saeki-mototsune/cybertrain-agent), added
 to these files are kept, also with `--force`.

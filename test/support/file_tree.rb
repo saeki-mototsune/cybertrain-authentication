@@ -1,9 +1,8 @@
-# Shared by the framework tests that build a scratch tree on disk (each one
-# `require_relative "support/file_tree"`). Not a test program itself:
-# script/gate and script/test-shard read test/*.rb only.
+# Shared by the tests of test/generator that build a scratch tree on disk
+# (each one `require_relative "../support/file_tree"`). Not a test itself:
+# script/generator-test runs test/generator/*.rb only.
 #
-# Paths are Strings throughout. A test that calls only one of the three
-# still compiles the other two.
+# Paths are Strings throughout.
 module FileTree
   # Removes a file, a symlink (itself, never followed) or a directory with
   # what it holds; a path that is not there is left alone.
