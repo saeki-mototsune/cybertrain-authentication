@@ -1,0 +1,2 @@
+ok   under LANG=C and LC_ALL=POSIX the generator reads Japanese in routes, a layout and a locale
+1 tests, 8 assertions, 0 failures
