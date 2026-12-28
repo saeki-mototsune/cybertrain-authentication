@@ -1677,6 +1677,13 @@ module Cybertrain
               nil
             end
 
+            # A field's text, "" for anything else. The client chooses what it
+            # sends: a file passes permit and expect too, and its to_s names it
+            # and its size, which as a password anybody could work out.
+            def text_param(value)
+              value.is_a?(String) ? value.to_s : ""
+            end
+
             # Where to go after signing in: the page that asked for it, if it is a
             # local path (Cybertrain::Controller#safe_redirect_path), or /.
             def after_authentication_url
@@ -1850,9 +1857,9 @@ module Cybertrain
             # POST /sign_up
             def create
               fields = params.expect(user: [:email_address, :password, :password_confirmation])
-              @user = User.new(fields.slice(:email_address))
-              @user.password = fields[:password].to_s
-              @user.password_confirmation = fields[:password_confirmation].to_s
+              @user = User.new(email_address: text_param(fields[:email_address]))
+              @user.password = text_param(fields[:password])
+              @user.password_confirmation = text_param(fields[:password_confirmation])
               if @user.save
                 @SIGNED_UP@
               else
@@ -2044,8 +2051,8 @@ module Cybertrain
                 invalid_link
               else
                 given = params.permit(:password, :password_confirmation)
-                user.password = given[:password].to_s
-                user.password_confirmation = given[:password_confirmation].to_s
+                user.password = text_param(given[:password])
+                user.password_confirmation = text_param(given[:password_confirmation])
                 @WITHDRAW_ON_RESET@
                 if user.save
                   user.clear_failed_attempts!
@@ -2408,10 +2415,10 @@ module Cybertrain
                 # password when the cost was raised (User#authenticate).
                 verified = @user.password_digest
                 @ADDRESS@
-                password = fields["password"].to_s
+                password = text_param(fields["password"])
                 unless password.empty?
                   @user.password = password
-                  @user.password_confirmation = fields["password_confirmation"].to_s
+                  @user.password_confirmation = text_param(fields["password_confirmation"])
                 end
                 # Saved only if no password reset has replaced verified since
                 # (User#save_unless_password_changed).
@@ -2518,7 +2525,7 @@ module Cybertrain
                                                       "    @pending_email = @user.unconfirmed_email.to_s\n")
         end
         text = CLI::SourceEdit.splice(text, "@ADDRESS_COMMENT@", "  # A new address takes effect at once.\n")
-        text = CLI::SourceEdit.splice(text, "@ADDRESS@", CLI::SourceEdit.margin("@user.email_address = fields[\"email_address\"].to_s if fields.key?(\"email_address\")\n", 6))
+        text = CLI::SourceEdit.splice(text, "@ADDRESS@", CLI::SourceEdit.margin("@user.email_address = text_param(fields[\"email_address\"]) if fields.key?(\"email_address\")\n", 6))
         text = CLI::SourceEdit.splice(text, "@SAVED@", CLI::SourceEdit.margin("flash[:notice] = t(\".updated\")\n", 8))
         text = CLI::SourceEdit.splice(text, "@CANCEL_EMAIL_CHANGE@", "")
         CLI::SourceEdit.splice(text, "@PENDING@", "")
@@ -2548,7 +2555,7 @@ module Cybertrain
         CLI::SourceEdit.margin(<<~'RUBY', 6)
           address_changed = false
           if fields.key?("email_address")
-            address = User.normalize_email_address(fields["email_address"].to_s)
+            address = User.normalize_email_address(text_param(fields["email_address"]))
             # The address in use, sent back as the form fills it in, is no change:
             # a new address waiting stays.
             unless address == @user.email_address
@@ -2695,9 +2702,9 @@ module Cybertrain
             # POST /setup
             def create
               fields = params.expect(user: [:email_address, :password, :password_confirmation])
-              @user = User.new(fields.slice(:email_address))
-              @user.password = fields[:password].to_s
-              @user.password_confirmation = fields[:password_confirmation].to_s
+              @user = User.new(email_address: text_param(fields[:email_address]))
+              @user.password = text_param(fields[:password])
+              @user.password_confirmation = text_param(fields[:password_confirmation])
               @CONFIRMED_AT_CREATION@
               # The no-user check and the insert are one write transaction
               # (BEGIN IMMEDIATE takes the lock first), so two requests that

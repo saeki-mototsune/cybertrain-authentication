@@ -6,9 +6,14 @@
   CyberTrain 0.7.0's parameters (main from 58752bb): `params.expect(user: [...])`
   at sign-up and at `/setup`, so a body of another shape answers 400, and
   `request.remote_ip` and `request.user_agent` for the session's row.
-- A list in the place of the new password (`password[]=...`) sets no password.
-  Without this, a reset on that CyberTrain takes the list's text as the
-  password. It takes the user's own reset link, so nobody else can do it.
+- A list or an uploaded file in the place of a password or an address counts as
+  blank: at sign-up, at `/setup`, in a password reset and on the account page
+  (`text_param`, a new private method of the generated `Authentication`
+  concern). Without this, on that CyberTrain, the text of the list or of the
+  file (its name and size, which others can guess) becomes the password. Only
+  the person who sets the password can send one, not somebody else. In an
+  application generated before, apply the concern's diff together with the
+  controllers': they call the new method.
 
 ## 0.1.1
 

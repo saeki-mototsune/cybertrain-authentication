@@ -361,6 +361,13 @@ test "writes the Authentication concern and includes it" do
         nil
       end
 
+      # A field's text, "" for anything else. The client chooses what it
+      # sends: a file passes permit and expect too, and its to_s names it
+      # and its size, which as a password anybody could work out.
+      def text_param(value)
+        value.is_a?(String) ? value.to_s : ""
+      end
+
       # Where to go after signing in: the page that asked for it, if it is a
       # local path (Cybertrain::Controller#safe_redirect_path), or /.
       def after_authentication_url
@@ -477,8 +484,8 @@ test "the controllers open their sign-in actions and the views post to the route
   assert_includes sessions, "  def rate_limited\n    flash[:alert] = t(\"sessions.create.rate_limited\")\n    redirect_to new_session_path, status: :see_other\n    nil\n  end\n"
   registrations = read("shop/app/controllers/registrations_controller.rb")
   assert_includes registrations, "class RegistrationsController < ApplicationController\n  allow_unauthenticated_access only: [:new, :create]\n"
-  assert_includes registrations, "@user = User.new(fields.slice(:email_address))"
-  assert_includes registrations, "@user.password = fields[:password].to_s"
+  assert_includes registrations, "@user = User.new(email_address: text_param(fields[:email_address]))"
+  assert_includes registrations, "@user.password = text_param(fields[:password])"
   assert_includes registrations, "render :new, status: :unprocessable_entity"
   assert_includes registrations, "      flash[:notice] = t(\".welcome\")\n"
   assert_includes registrations, "      start_new_session_for(@user)\n"
@@ -1539,8 +1546,8 @@ PASSWORDS_CONTROLLER = <<~RUBY
         invalid_link
       else
         given = params.permit(:password, :password_confirmation)
-        user.password = given[:password].to_s
-        user.password_confirmation = given[:password_confirmation].to_s
+        user.password = text_param(given[:password])
+        user.password_confirmation = text_param(given[:password_confirmation])
         if user.save
           user.clear_failed_attempts!
           Session.where(user_id: user.id).delete_all
@@ -1879,11 +1886,11 @@ ACCOUNTS_CONTROLLER = <<~'RUBY'
         # What authenticate left saved: digest, or a new hash of the same
         # password when the cost was raised (User#authenticate).
         verified = @user.password_digest
-        @user.email_address = fields["email_address"].to_s if fields.key?("email_address")
-        password = fields["password"].to_s
+        @user.email_address = text_param(fields["email_address"]) if fields.key?("email_address")
+        password = text_param(fields["password"])
         unless password.empty?
           @user.password = password
-          @user.password_confirmation = fields["password_confirmation"].to_s
+          @user.password_confirmation = text_param(fields["password_confirmation"])
         end
         # Saved only if no password reset has replaced verified since
         # (User#save_unless_password_changed).
@@ -2395,7 +2402,7 @@ test "--confirmable writes the confirmation files and columns" do
              "      # its link (the token is bound to it): whoever asked for it may be\n" \
              "      # the one the owner is taking the account back from.\n" \
              "      user.unconfirmed_email = nil\n"
-  assert_includes passwords, "      user.password_confirmation = given[:password_confirmation].to_s\n#{withdraw}      if user.save\n"
+  assert_includes passwords, "      user.password_confirmation = text_param(given[:password_confirmation])\n#{withdraw}      if user.save\n"
   assert_equal 1, passwords.scan("unconfirmed_email =").size
   assert_equal PASSWORDS_CONTROLLER, passwords.sub("        # The link went to email_address: a reset proves that mailbox, as a\n" \
                                                    "        # confirmation link does (--confirmable). A new address waiting\n" \
@@ -2408,7 +2415,7 @@ test "--confirmable writes the confirmation files and columns" do
   accounts = read("conf/app/controllers/accounts_controller.rb")
   # Review m3: the address in use sent back is no change; the one waiting stays.
   assert_includes accounts, "      if fields.key?(\"email_address\")\n" \
-                            "        address = User.normalize_email_address(fields[\"email_address\"].to_s)\n" \
+                            "        address = User.normalize_email_address(text_param(fields[\"email_address\"]))\n" \
                             "        # The address in use, sent back as the form fills it in, is no change:\n" \
                             "        # a new address waiting stays.\n" \
                             "        unless address == @user.email_address\n          @user.request_email_change(address)\n" \
@@ -2468,7 +2475,7 @@ test "--confirmable confirms the users nothing mails: the user command's and /se
   status = Dir.chdir("cclub") { GenerateCommand.run(["--invite-only", "--confirmable"]) }
   assert_equal 0, status
   setup = read("cclub/app/controllers/setup_controller.rb")
-  assert_includes setup, "    @user.password_confirmation = fields[:password_confirmation].to_s\n" \
+  assert_includes setup, "    @user.password_confirmation = text_param(fields[:password_confirmation])\n" \
                          "    # Nothing mails the first user a link: the address counts as\n    # confirmed (--confirmable).\n" \
                          "    @user.confirmed_at = Time.current\n    # The no-user check"
   assert_equal read("club/app/controllers/setup_controller.rb").gsub("CLUB", "CCLUB").gsub("club", "cclub"),
@@ -2517,7 +2524,7 @@ test "without --confirmable none of them" do
   assert_includes read("shop/test/controllers/registrations_controller_test.rb"), "  test \"POST /sign_up creates the user and signs them in\" do\n"
   # The account page changes the address at once.
   assert_includes read("shop/app/controllers/accounts_controller.rb"),
-                  "      @user.email_address = fields[\"email_address\"].to_s if fields.key?(\"email_address\")\n"
+                  "      @user.email_address = text_param(fields[\"email_address\"]) if fields.key?(\"email_address\")\n"
 end
 
 CONFIRM_KEYS = ["accounts.cancel_email_change.cancelled", "accounts.edit.cancel_pending", "accounts.edit.pending", "accounts.update.confirm",

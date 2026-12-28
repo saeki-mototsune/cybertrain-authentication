@@ -713,6 +713,24 @@ module Cybertrain
               assert_includes response.body, "<li>Password can&#39;t be blank</li>"
             end
 
+            # What the form never sends: `user[password][]=...`, or a file, whose to_s
+            # names it and its size (a password anybody could work out).
+            test "POST /sign_up with a list or a file in a field's place creates nothing" do
+              list = ["s3cr3t-s3cr3t"]
+              file = fixture_file_upload("test/fixtures/users.yml", "text/plain")
+              assert_no_difference(-> { User.count }) do
+                post "/sign_up", params: { user: { email_address: "ann@example.com", password: list, password_confirmation: list } }
+                assert_response :unprocessable_entity
+                assert_includes response.body, "<li>Password can&#39;t be blank</li>"
+                post "/sign_up", params: { user: { email_address: "ann@example.com", password: file, password_confirmation: file } }
+                assert_response :unprocessable_entity
+                assert_includes response.body, "<li>Password can&#39;t be blank</li>"
+                post "/sign_up", params: { user: { email_address: file, password: "s3cr3t-s3cr3t", password_confirmation: "s3cr3t-s3cr3t" } }
+                assert_response :unprocessable_entity
+                assert_includes response.body, "<li>Email address can&#39;t be blank</li>"
+              end
+            end
+
             # One address only: Cybertrain::Mailer reads a comma as a second
             # recipient, so the account would have two mailboxes. Nor any address
             # the mailer would refuse (Cybertrain::Mailer.address_problem: a
@@ -956,6 +974,17 @@ module Cybertrain
               assert_includes response.body, "<li>Password is too short (minimum is 8 characters)</li>"
               assert_includes response.body, "<li>Password confirmation doesn&#39;t match Password</li>"
               assert_includes response.body, "<input type=\"hidden\" name=\"token\" value=\"#{SetupController.setup_token}\">"
+              assert_equal 0, User.count
+            end
+
+            # What the form never sends: a file's to_s names it and its size, a
+            # password anybody could work out.
+            test "POST /setup with a file in the password's place creates nothing" do
+              file = fixture_file_upload("test/fixtures/users.yml", "text/plain")
+              post "/setup", params: { token: SetupController.setup_token,
+                                       user: { email_address: "ann@example.com", password: file, password_confirmation: file } }
+              assert_response :unprocessable_entity
+              assert_includes response.body, "<li>Password can&#39;t be blank</li>"
               assert_equal 0, User.count
             end
 
@@ -2100,6 +2129,17 @@ module Cybertrain
               assert Cybertrain::Password.verify?("password", User.find(users(:one).id).password_digest)
             end
 
+            test "a file in the password's place sets no password" do
+              # A file's to_s names it and its size: a password anybody could work out.
+              request_reset("one@example.com")
+              perform_enqueued_jobs
+              token = token_in(last_mail_link)
+              file = fixture_file_upload("test/fixtures/users.yml", "text/plain")
+              put "/passwords/#{token}", params: { password: file, password_confirmation: file }
+              assert_redirected_to "/passwords/#{token}/edit"
+              assert Cybertrain::Password.verify?("password", User.find(users(:one).id).password_digest)
+            end
+
             test "the mail is stored with the dictionary's subject" do
               with_config("test", NO_HOSTS, "https://shop.example/") do
                 request_reset("one@example.com")
@@ -2539,6 +2579,24 @@ module Cybertrain
                 assert_includes bobs.response.body, UPDATED
                 Cybertrain::RateLimit.reset_all!
               end
+            end
+
+            # What the form never sends: `user[password][]=...`, or a file, whose to_s
+            # names it and its size (a password anybody could work out). Blank here is
+            # no change of the password.
+            test "a list or a file in a field's place changes nothing" do
+              ann = users(:one)
+              sign_in_as ann
+              list = [NEW_PASSWORD]
+              file = fixture_file_upload("test/fixtures/users.yml", "text/plain")
+              patch "/account", params: { user: { current_password: "password", password: list, password_confirmation: list } }
+              assert_equal ann.password_digest, User.find(ann.id).password_digest
+              patch "/account", params: { user: { current_password: "password", password: file, password_confirmation: file } }
+              assert_equal ann.password_digest, User.find(ann.id).password_digest
+              patch "/account", params: { user: { current_password: "password", email_address: file } }
+              assert_response :unprocessable_entity
+              assert_includes response.body, "<li>Email address can&#39;t be blank</li>"
+              assert_equal "one@example.com", User.find(ann.id).email_address
             end
 
             # users(:two) is not an admin, has no failed attempt and no lock.
