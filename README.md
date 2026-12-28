@@ -64,7 +64,8 @@ of the authentication block in `ApplicationController`, and `config/routes.rb`
 gets the line of the jobs page, which needs that include. Without `--force`,
 the diffs of both are printed. With it, both files are changed, unless you
 edited the block: then it is left alone also with `--force`, and both diffs are
-printed, to apply by hand.
+printed, to apply by hand. The `.to_s` that CyberTrain 0.7.0's `gen` asks for
+in `resume_session` is no such edit.
 
 The tests that 0.4 generated are replaced by new ones under other names. With
 `--force` the generator deletes the old files, edited or not. Without it, it

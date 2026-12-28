@@ -622,6 +622,15 @@ module Cybertrain
         !source.index(LEGACY_BLOCK_START).nil? && !CLI::Authentication.included?(source)
       end
 
+      # Whether a block is as 0.4 wrote it, or with the change that CyberTrain
+      # 0.7's gen asks for before the application can migrate: `.to_s` after
+      # the session's id, and with it or without it no `id.nil?`.
+      def self.legacy_block?(block)
+        written = block.sub("    id = session[:session_id].to_s\n", "    id = session[:session_id]\n")
+                       .sub("    return nil if id.empty? || id.size > 18\n", "    return nil if id.nil? || id.empty? || id.size > 18\n")
+        LEGACY_APPLICATION_CONTROLLER_BLOCKS.any? { |legacy| CLI::SourceEdit.indent(legacy) == written }
+      end
+
       # 0.4's ApplicationController with its authentication block (from
       # LEGACY_BLOCK_START to LEGACY_BLOCK_END and the blank line after it)
       # replaced by `include Authentication`. With `force` and the block as
@@ -649,7 +658,7 @@ module Cybertrain
         block = source[start, stop - start].to_s
         updated = +""
         updated << source[0, start].to_s << "  #{CLI::Authentication::INCLUDE_LINE}\n\n" << source[stop, source.size - stop].to_s
-        exact = LEGACY_APPLICATION_CONTROLLER_BLOCKS.any? { |legacy| CLI::SourceEdit.indent(legacy) == block }
+        exact = legacy_block?(block)
         warn_own_require_admin(updated)
         if force && exact
           File.write(path, updated)

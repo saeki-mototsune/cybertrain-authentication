@@ -14,6 +14,8 @@
   the person who sets the password can send one, not somebody else. In an
   application generated before, apply the concern's diff together with the
   controllers': they call the new method.
+- `--force` replaces the authentication block of a 0.4 application also when its
+  session id has the `.to_s` that CyberTrain 0.7.0's `gen` asks for.
 
 ## 0.1.1
 
