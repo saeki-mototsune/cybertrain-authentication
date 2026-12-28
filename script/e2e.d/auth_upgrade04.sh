@@ -11,8 +11,8 @@
 #                          tree is compared, file for file, with a patched
 #                          copy's, which upgrade04_patch builds and tests
 #                          (the two are one leg)
-#   upgrade04_backstop     --confirmable over a copy migrated by 0.4's
-#                          migrations with a user in it, every diff but the
+#   upgrade04_backstop     --confirmable over a copy with the session id's
+#                          `.to_s`, migrated by 0.4's migrations with a user in it, every diff but the
 #                          sessions controller's applied: the one test
 #   upgrade04_confirmable  the same copy with that diff applied too:
 #                          build_check_test
@@ -116,6 +116,13 @@ upgrade04_force() {
 upgrade04_confirmable_copy() {
   step "a copy with a 0.4 user in its database, run over with --confirmable ($1)"
   copy_04_app "$1"
+  # What the upgrade guide has a 0.4 application change first: gen, which
+  # db migrate runs, stops at the old lines.
+  sed -i.bak -e 's/^    id = session\[:session_id\]$/&.to_s/' -e 's/^    return nil if id\.nil? || id\.empty?/    return nil if id.empty?/' \
+    app/controllers/application_controller.rb
+  rm -f app/controllers/application_controller.rb.bak
+  grep -A 1 '^    id = session\[:session_id\]\.to_s$' app/controllers/application_controller.rb | grep -q '^    return nil if id\.empty? || ' \
+    || fail "the session id's lines are not the ones to change"
   cybertrain db migrate > migrate-04.log 2>&1 || { cat migrate-04.log >&2; fail "db migrate (0.4's migrations)"; }
   local db=storage/development.sqlite3
   test -f "$db" || fail "no $db after 0.4's migrations"

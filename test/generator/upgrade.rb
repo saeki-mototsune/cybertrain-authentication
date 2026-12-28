@@ -224,6 +224,22 @@ test "it prints a diff for each changed file and leaves them alone" do
   assert_equal [], again.manual
 end
 
+# What gen of CyberTrain 0.7 has the block changed to before it runs, and the
+# upgrade guide: neither is an edit that --force has to keep.
+test "--force replaces 0.4's block with the session id's .to_s too" do
+  path = "app/controllers/application_controller.rb"
+  old = read("#{FIXTURE}/#{path}")
+  asked = old.sub("id = session[:session_id]\n", "id = session[:session_id].to_s\n")
+  refute asked == old
+  [asked, asked.sub("id.nil? || ", "")].each_with_index do |text, i|
+    copy_fixture("asked#{i}")
+    File.write("asked#{i}/#{path}", text)
+    result = Cybertrain::Generators::Authentication.generate_with_result("asked#{i}", false, false, true)
+    assert_includes result.forced, path
+    assert_equal UPGRADED_CONTROLLER, read("asked#{i}/#{path}")
+  end
+end
+
 test "the application_controller diff removes 0.4's block and includes Authentication" do
   diff = manual_for(UPGRADE, "app/controllers/application_controller.rb")
   block = Cybertrain::CLI::SourceEdit.indent(Cybertrain::Generators::Authentication::LEGACY_APPLICATION_CONTROLLER_BLOCKS[0])

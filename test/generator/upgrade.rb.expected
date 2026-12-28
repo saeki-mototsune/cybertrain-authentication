@@ -158,6 +158,89 @@ identical bin/shop.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/ma
 identical bin/db.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
 skip config/deploy.yml (no commented worker role to uncomment; the web role runs jobs unless CYBERTRAIN_WORKER is 0)
 ok   it prints a diff for each changed file and leaves them alone
+exist db/migrate/20260925120000_create_users.rb
+exist db/migrate/20260925120001_create_sessions.rb
+create db/migrate/20260925120002_add_authentication_columns.rb
+force  app/models/user.rb
+force  app/models/session.rb
+create app/controllers/concerns/authentication.rb
+force  app/controllers/sessions_controller.rb
+force  app/controllers/registrations_controller.rb
+create app/controllers/passwords_controller.rb
+create app/controllers/accounts_controller.rb
+create app/mailers/passwords_mailer.rb
+create lib/tasks/user.rake
+force  app/views/sessions/new.html.erb
+force  app/views/sessions/_nav.html.erb
+force  app/views/registrations/new.html.erb
+create app/views/passwords/new.html.erb
+create app/views/passwords/edit.html.erb
+create app/views/mail/_password_reset.html.erb
+create app/views/accounts/edit.html.erb
+create test/fixtures/users.yml
+create test/support/session_test_helper.rb
+create test/models/user_test.rb
+create test/controllers/sessions_controller_test.rb
+create test/controllers/registrations_controller_test.rb
+create test/controllers/passwords_controller_test.rb
+create test/controllers/accounts_controller_test.rb
+create test/integration/remember_me_test.rb
+create test/integration/lockout_test.rb
+create test/integration/admin_test.rb
+remove  test/authentication.rb (replaced by test/controllers/sessions_controller_test.rb)
+remove  test/support/app_test.rb (replaced by test/test_helper.rb)
+force  app/controllers/application_controller.rb (0.4's authentication block replaced by include Authentication)
+route resources :passwords, resource :account
+route jobs_page "/admin/jobs", before_action: :require_admin, skip_before_action: :require_authentication
+identical app/views/layouts/application.html.erb (nav already rendered)
+create test/test_helper.rb
+insert test/test_helper.rb (include SessionTestHelper)
+insert config/app.rb (SHOP_BASE_URL)
+identical bin/shop.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+identical bin/db.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+skip config/deploy.yml (no commented worker role to uncomment; the web role runs jobs unless CYBERTRAIN_WORKER is 0)
+exist db/migrate/20260925120000_create_users.rb
+exist db/migrate/20260925120001_create_sessions.rb
+create db/migrate/20260925120002_add_authentication_columns.rb
+force  app/models/user.rb
+force  app/models/session.rb
+create app/controllers/concerns/authentication.rb
+force  app/controllers/sessions_controller.rb
+force  app/controllers/registrations_controller.rb
+create app/controllers/passwords_controller.rb
+create app/controllers/accounts_controller.rb
+create app/mailers/passwords_mailer.rb
+create lib/tasks/user.rake
+force  app/views/sessions/new.html.erb
+force  app/views/sessions/_nav.html.erb
+force  app/views/registrations/new.html.erb
+create app/views/passwords/new.html.erb
+create app/views/passwords/edit.html.erb
+create app/views/mail/_password_reset.html.erb
+create app/views/accounts/edit.html.erb
+create test/fixtures/users.yml
+create test/support/session_test_helper.rb
+create test/models/user_test.rb
+create test/controllers/sessions_controller_test.rb
+create test/controllers/registrations_controller_test.rb
+create test/controllers/passwords_controller_test.rb
+create test/controllers/accounts_controller_test.rb
+create test/integration/remember_me_test.rb
+create test/integration/lockout_test.rb
+create test/integration/admin_test.rb
+remove  test/authentication.rb (replaced by test/controllers/sessions_controller_test.rb)
+remove  test/support/app_test.rb (replaced by test/test_helper.rb)
+force  app/controllers/application_controller.rb (0.4's authentication block replaced by include Authentication)
+route resources :passwords, resource :account
+route jobs_page "/admin/jobs", before_action: :require_admin, skip_before_action: :require_authentication
+identical app/views/layouts/application.html.erb (nav already rendered)
+create test/test_helper.rb
+insert test/test_helper.rb (include SessionTestHelper)
+insert config/app.rb (SHOP_BASE_URL)
+identical bin/shop.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+identical bin/db.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+skip config/deploy.yml (no commented worker role to uncomment; the web role runs jobs unless CYBERTRAIN_WORKER is 0)
+ok   --force replaces 0.4's block with the session id's .to_s too
 ok   the application_controller diff removes 0.4's block and includes Authentication
 exist db/migrate/20260925120000_create_users.rb
 exist db/migrate/20260925120001_create_sessions.rb
@@ -623,4 +706,4 @@ identical bin/db.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mail
 skip config/deploy.yml (no commented worker role to uncomment; the web role runs jobs unless CYBERTRAIN_WORKER is 0)
 ok   the jobs page's line goes inside the draw block, or a skip line says why not (review M4)
 ok   --confirmable's warnings come again at the end, with what the diffs are for (review M1, M6)
-12 tests, 202 assertions, 0 failures
+13 tests, 207 assertions, 0 failures

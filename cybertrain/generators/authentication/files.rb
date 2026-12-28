@@ -622,6 +622,15 @@ module Cybertrain
         !source.index(LEGACY_BLOCK_START).nil? && !CLI::Authentication.included?(source)
       end
 
+      # Whether a block is as 0.4 wrote it, or with the change that CyberTrain
+      # 0.7's gen asks for before the application can migrate: `.to_s` after
+      # the session's id, and with it or without it no `id.nil?`.
+      def self.legacy_block?(block)
+        written = block.sub("    id = session[:session_id].to_s\n", "    id = session[:session_id]\n")
+                       .sub("    return nil if id.empty? || id.size > 18\n", "    return nil if id.nil? || id.empty? || id.size > 18\n")
+        LEGACY_APPLICATION_CONTROLLER_BLOCKS.any? { |legacy| CLI::SourceEdit.indent(legacy) == written }
+      end
+
       # 0.4's ApplicationController with its authentication block (from
       # LEGACY_BLOCK_START to LEGACY_BLOCK_END and the blank line after it)
       # replaced by `include Authentication`. With `force` and the block as
@@ -649,7 +658,7 @@ module Cybertrain
         block = source[start, stop - start].to_s
         updated = +""
         updated << source[0, start].to_s << "  #{CLI::Authentication::INCLUDE_LINE}\n\n" << source[stop, source.size - stop].to_s
-        exact = LEGACY_APPLICATION_CONTROLLER_BLOCKS.any? { |legacy| CLI::SourceEdit.indent(legacy) == block }
+        exact = legacy_block?(block)
         warn_own_require_admin(updated)
         if force && exact
           File.write(path, updated)
@@ -1640,8 +1649,8 @@ module Cybertrain
             # to keep the browser that changed it signed in.
             def start_new_session_for(user, remember: false)
               @CONFIRMED_ONLY@
-              started = Session.create(user_id: user.id, ip_address: request.client_ip,
-                                       user_agent: request.header("user-agent").to_s,
+              started = Session.create(user_id: user.id, ip_address: request.remote_ip,
+                                       user_agent: request.user_agent.to_s,
                                        remember: remember, last_active_at: Time.current)
               session.restart_lifetime!
               session.stamp_lifetime!(session_limit(remember), remember)
@@ -1675,6 +1684,13 @@ module Cybertrain
               @current_session = nil
               @current_user = nil
               nil
+            end
+
+            # A field's text, "" for anything else. The client chooses what it
+            # sends: a file passes permit and expect too, and its to_s names it
+            # and its size, which as a password anybody could work out.
+            def text_param(value)
+              value.is_a?(String) ? value.to_s : ""
             end
 
             # Where to go after signing in: the page that asked for it, if it is a
@@ -1849,10 +1865,10 @@ module Cybertrain
 
             # POST /sign_up
             def create
-              fields = params.require(:user)
-              @user = User.new(fields.permit(:email_address))
-              @user.password = fields[:password].to_s
-              @user.password_confirmation = fields[:password_confirmation].to_s
+              fields = params.expect(user: [:email_address, :password, :password_confirmation])
+              @user = User.new(email_address: text_param(fields[:email_address]))
+              @user.password = text_param(fields[:password])
+              @user.password_confirmation = text_param(fields[:password_confirmation])
               if @user.save
                 @SIGNED_UP@
               else
@@ -2043,8 +2059,9 @@ module Cybertrain
               if user.nil?
                 invalid_link
               else
-                user.password = params[:password].to_s
-                user.password_confirmation = params[:password_confirmation].to_s
+                given = params.permit(:password, :password_confirmation)
+                user.password = text_param(given[:password])
+                user.password_confirmation = text_param(given[:password_confirmation])
                 @WITHDRAW_ON_RESET@
                 if user.save
                   user.clear_failed_attempts!
@@ -2407,10 +2424,10 @@ module Cybertrain
                 # password when the cost was raised (User#authenticate).
                 verified = @user.password_digest
                 @ADDRESS@
-                password = fields["password"].to_s
+                password = text_param(fields["password"])
                 unless password.empty?
                   @user.password = password
-                  @user.password_confirmation = fields["password_confirmation"].to_s
+                  @user.password_confirmation = text_param(fields["password_confirmation"])
                 end
                 # Saved only if no password reset has replaced verified since
                 # (User#save_unless_password_changed).
@@ -2517,7 +2534,7 @@ module Cybertrain
                                                       "    @pending_email = @user.unconfirmed_email.to_s\n")
         end
         text = CLI::SourceEdit.splice(text, "@ADDRESS_COMMENT@", "  # A new address takes effect at once.\n")
-        text = CLI::SourceEdit.splice(text, "@ADDRESS@", CLI::SourceEdit.margin("@user.email_address = fields[\"email_address\"].to_s if fields.key?(\"email_address\")\n", 6))
+        text = CLI::SourceEdit.splice(text, "@ADDRESS@", CLI::SourceEdit.margin("@user.email_address = text_param(fields[\"email_address\"]) if fields.key?(\"email_address\")\n", 6))
         text = CLI::SourceEdit.splice(text, "@SAVED@", CLI::SourceEdit.margin("flash[:notice] = t(\".updated\")\n", 8))
         text = CLI::SourceEdit.splice(text, "@CANCEL_EMAIL_CHANGE@", "")
         CLI::SourceEdit.splice(text, "@PENDING@", "")
@@ -2547,7 +2564,7 @@ module Cybertrain
         CLI::SourceEdit.margin(<<~'RUBY', 6)
           address_changed = false
           if fields.key?("email_address")
-            address = User.normalize_email_address(fields["email_address"].to_s)
+            address = User.normalize_email_address(text_param(fields["email_address"]))
             # The address in use, sent back as the form fills it in, is no change:
             # a new address waiting stays.
             unless address == @user.email_address
@@ -2693,10 +2710,10 @@ module Cybertrain
 
             # POST /setup
             def create
-              fields = params.require(:user)
-              @user = User.new(fields.permit(:email_address))
-              @user.password = fields[:password].to_s
-              @user.password_confirmation = fields[:password_confirmation].to_s
+              fields = params.expect(user: [:email_address, :password, :password_confirmation])
+              @user = User.new(email_address: text_param(fields[:email_address]))
+              @user.password = text_param(fields[:password])
+              @user.password_confirmation = text_param(fields[:password_confirmation])
               @CONFIRMED_AT_CREATION@
               # The no-user check and the insert are one write transaction
               # (BEGIN IMMEDIATE takes the lock first), so two requests that

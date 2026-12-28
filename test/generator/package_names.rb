@@ -39,8 +39,14 @@ test "the catalog has the package's release and its generators, which are not th
   assert_equal [], names & Cybertrain::CLI::GENERATOR_NAMES
 end
 
-test "the README has the command the framework prints" do
-  assert_includes File.read(File.join(ROOT, "README.md")), "#{Catalog.add_command(PACKAGE)}\n"
+# The README names this version's release, which the catalog names later: it
+# cannot before the release is there.
+test "the README has the command the framework prints, for this version's release" do
+  row = Catalog::PACKAGES.find { |one| one[0] == PACKAGE }
+  version = File.read(File.join(ROOT, "spin.toml"))[/^version = "([^"]+)"/, 1]
+  command = Catalog.add_command(PACKAGE)
+  assert command.end_with?(" --ref #{row[2]}")
+  assert_includes File.read(File.join(ROOT, "README.md")), "#{command.delete_suffix(row[2])}v#{version}\n"
 end
 
 # A generator and nothing else: no subsystem, no line for gen, and nothing for

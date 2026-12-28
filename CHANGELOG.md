@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.2
+
+- The generated controllers read their parameters as Rails 8 does, which needs
+  CyberTrain 0.7.0's parameters (main from 58752bb): `params.expect(user: [...])`
+  at sign-up and at `/setup`, so a body of another shape answers 400, and
+  `request.remote_ip` and `request.user_agent` for the session's row.
+- A list or an uploaded file in the place of a password or an address counts as
+  blank: at sign-up, at `/setup`, in a password reset and on the account page
+  (`text_param`, a new private method of the generated `Authentication`
+  concern). Without this, on that CyberTrain, the text of the list or of the
+  file (its name and size, which others can guess) becomes the password. Only
+  the person who sets the password can send one, not somebody else. In an
+  application generated before, apply the concern's diff together with the
+  controllers': they call the new method.
+- `--force` replaces the authentication block of a 0.4 application also when its
+  session id has the `.to_s` that CyberTrain 0.7.0's `gen` asks for.
+
 ## 0.1.1
 
 - The generated `resume_session` reads the session's id with `to_s`. CyberTrain
