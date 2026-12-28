@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- The generated models are written in Rails' forms, which needs CyberTrain
+  0.7.0's models (main from bfe8fbf): `class User < ApplicationRecord`,
+  `class Session < ApplicationRecord`, and the `before_validation` callbacks by
+  name. A model an earlier version wrote keeps working; run again, the generator
+  prints the difference.
+
 ## 0.1.2
 
 - The generated controllers read their parameters as Rails 8 does, which needs
