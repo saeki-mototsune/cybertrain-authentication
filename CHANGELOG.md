@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- The generator takes a `config/routes.rb` that opens with Rails' line,
+  `Rails.application.routes.draw do`, as well as with `Cybertrain::Routes.draw do`.
+  It needs CyberTrain's main from 078cae5.
+
 ## 0.1.3
 
 - The generated models are written in Rails' forms, which needs CyberTrain

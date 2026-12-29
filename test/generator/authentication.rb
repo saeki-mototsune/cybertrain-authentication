@@ -2812,4 +2812,20 @@ test "the User model's errors and labels are in the bundled en and ja dictionari
   end
 end
 
+test "a routes file written for Rails gets the same lines" do
+  rails = "Rails.application.routes.draw do\n"
+  ours = "Cybertrain::Routes.draw do\n"
+  Cybertrain::CLI::NewApp.create("drawn", "{ path = \"../cybertrain\" }")
+  path = "drawn/config/routes.rb"
+  given = read(path)
+  written = [ours, rails].map do |line|
+    File.write(path, given.sub(ours, line))
+    # The other files stay as the first run wrote them.
+    2.times { Cybertrain::Generators::Authentication.generate("drawn", false, true) }
+    read(path)
+  end
+  assert_equal written[0].sub(ours, rails), written[1]
+  assert_includes written[1], "#{rails}  resource :session"
+end
+
 Cybertrain::Test.run!

@@ -145,7 +145,7 @@
 #                          test_helper, TEST_HELPER_MARKER,
 #                          SESSION_TEST_HELPER, scaffold_setup_line?
 #   CLI::Scaffold          require_routes!, migration_file, next_version,
-#                          timestamp, leading_digits, DRAW_LINE
+#                          timestamp, leading_digits, draw_line
 #   CLI::SourceEdit        splice, indent, margin, insert_after_line,
 #                          insert_before_line, line_start, line_start_before
 #   CLI::Build.app_name, CLI::InvalidArgument
@@ -749,14 +749,15 @@ module Cybertrain
         return ["", "it has a jobs_page line of its own"] unless source.index("jobs_page").nil?
         return ["", "no `# #{NEW_APP_JOBS_PAGE_LINE}` comment to draw"] unless add_missing
 
-        draw = source.index(CLI::Scaffold::DRAW_LINE).to_i
+        opening = CLI::Scaffold.draw_line(source)
+        draw = source.index(opening).to_i
         start = CLI::SourceEdit.line_start_before(source, draw)
         pad = source[start, draw - start].to_s
         return ["", "its draw line is not at the start of a line"] unless pad.strip.empty?
 
         at = source.index("\n#{pad}end\n", draw)
         at = source.index("\n#{pad}end", draw) if at.nil? && source.end_with?("\n#{pad}end")
-        return ["", "no `end` of the Cybertrain::Routes.draw block at its indentation"] if at.nil?
+        return ["", "no `end` of the #{opening.delete_suffix(" do")} block at its indentation"] if at.nil?
 
         out = +""
         out << source[0, at + 1].to_s << "#{pad}  #{line}\n" << source[at + 1, source.size - at - 1].to_s
@@ -868,7 +869,7 @@ module Cybertrain
         confirmations = confirmable ? "#{CONFIRMATIONS_ROUTE_MARK}, " : ""
         if source.index(ROUTE_MARK).nil?
           File.write(path,
-                     CLI::SourceEdit.insert_after_line(source, CLI::Scaffold::DRAW_LINE,
+                     CLI::SourceEdit.insert_after_line(source, CLI::Scaffold.draw_line(source),
                                                        CLI::SourceEdit.indent(routes_block(invite_only, confirmable))))
           puts "route #{ROUTE_MARK}, #{PASSWORDS_ROUTE_MARK}, #{confirmations}#{ACCOUNT_ROUTE_MARK}, get/post #{invite_only ? "/setup" : "/sign_up"}"
           return true
