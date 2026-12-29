@@ -461,6 +461,10 @@ test "the jobs page's line goes inside the draw block, or a skip line says why n
   # top-level end, and inside a module too.
   assert_equal ["Cybertrain::Routes.draw do\n  get \"/\", to: \"home#index\"\n  #{line}\nend\n\nmodule Later\nend\n", ""],
                auth.jobs_page_plan("Cybertrain::Routes.draw do\n  get \"/\", to: \"home#index\"\nend\n\nmodule Later\nend\n", true)
+  assert_equal ["Rails.application.routes.draw do\n  get \"/\", to: \"home#index\"\n  #{line}\nend\n", ""],
+               auth.jobs_page_plan("Rails.application.routes.draw do\n  get \"/\", to: \"home#index\"\nend\n", true)
+  assert_equal ["", "no `end` of the Rails.application.routes.draw block at its indentation"],
+               auth.jobs_page_plan("Rails.application.routes.draw do\n  end\n", true)
   assert_equal ["module App\n  Cybertrain::Routes.draw do\n    #{line}\n  end\nend\n", ""],
                auth.jobs_page_plan("module App\n  Cybertrain::Routes.draw do\n  end\nend\n", true)
   # A last end with no newline after it.

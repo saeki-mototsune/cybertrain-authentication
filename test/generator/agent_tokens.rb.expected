@@ -34,6 +34,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -187,6 +188,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -346,6 +348,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -514,6 +517,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -957,6 +961,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -1074,6 +1079,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb

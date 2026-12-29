@@ -34,6 +34,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -409,6 +410,7 @@ create config/deploy.yml
 create .kamal/secrets
 create .github/workflows/ci.yml
 create gen/.keep
+create gen/route_files.rb
 create storage/.keep
 create tmp/.keep
 create test/test_helper.rb
@@ -706,4 +708,4 @@ identical bin/db.rb (require "cybertrain" loads cybertrain/jobs, cybertrain/mail
 skip config/deploy.yml (no commented worker role to uncomment; the web role runs jobs unless CYBERTRAIN_WORKER is 0)
 ok   the jobs page's line goes inside the draw block, or a skip line says why not (review M4)
 ok   --confirmable's warnings come again at the end, with what the diffs are for (review M1, M6)
-13 tests, 207 assertions, 0 failures
+13 tests, 209 assertions, 0 failures
