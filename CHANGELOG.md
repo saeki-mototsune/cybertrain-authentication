@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+- `--confirmable` over an application on MySQL that has its users already: the
+  migration that adds the columns is written in MySQL's SQL. It called SQLite's
+  `strftime`, which MySQL refuses, so `db migrate` failed. A migration an earlier
+  version wrote is not changed: in it, replace `strftime('%Y-%m-%d %H:%M:%S', 'now')`
+  with `UTC_TIMESTAMP(6)`. Where it has failed already, drop the columns it
+  added first: MySQL does not roll back `ALTER TABLE`, and the next run would stop
+  at the first of them.
+
 ## 0.1.4
 
 - The generator takes a `config/routes.rb` that opens with Rails' line,
