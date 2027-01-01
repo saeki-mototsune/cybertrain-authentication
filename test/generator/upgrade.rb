@@ -66,6 +66,15 @@ def run_cli(name, args)
   read(out)
 end
 
+# The routes of a new application, under the draw line the 0.4 one has: the
+# generator leaves that line as it is.
+def fresh_routes
+  routes = read("fresh/shop/config/routes.rb")
+  raise "another draw line" unless routes.start_with?("Rails.application.routes.draw do\n")
+
+  routes.sub("Rails.application.routes.draw do", "Cybertrain::Routes.draw do")
+end
+
 # `patch -p1` of diff_text in TMP/name: whether it applied.
 def patch_in(name, diff_text)
   File.write("#{TMP}/#{name}.patch", diff_text)
@@ -214,7 +223,7 @@ test "it prints a diff for each changed file and leaves them alone" do
   assert patch_in("printed", output)
   (CHANGED + MISSING).each { |f| assert_equal read("fresh/shop/#{f}"), read("printed/#{f}") unless f.start_with?("db/") }
   assert_equal UPGRADED_CONTROLLER, read("printed/app/controllers/application_controller.rb")
-  assert_equal read("fresh/shop/config/routes.rb"), read("printed/config/routes.rb")
+  assert_equal fresh_routes, read("printed/config/routes.rb")
   # patch deletes no file: 0.4's tests are still there until deleted by hand.
   REPLACED.each { |f| assert File.exist?("printed/#{f}"), f }
   REPLACED.each { |f| File.delete("printed/#{f}") }
@@ -287,7 +296,7 @@ test "--force overwrites the generator's files and replaces an exact 0.4 block" 
   (CHANGED + MISSING).each { |f| assert_equal read("fresh/shop/#{f}"), read("forced/#{f}") unless f.start_with?("db/") }
   # The include in place of the block, and the jobs page drawn behind it.
   assert_equal UPGRADED_CONTROLLER, read("forced/app/controllers/application_controller.rb")
-  assert_equal read("fresh/shop/config/routes.rb"), read("forced/config/routes.rb")
+  assert_equal fresh_routes, read("forced/config/routes.rb")
   # --force never rewrites a migration.
   assert_equal read("#{FIXTURE}/db/migrate/20260925120000_create_users.rb"), read("forced/db/migrate/20260925120000_create_users.rb")
   # Through the command line too, with the forced files named.
@@ -321,7 +330,7 @@ test "--force leaves an edited application_controller.rb and prints its diff" do
   # Both applied, it includes the concern.
   assert patch_in("edited", result.manual.join)
   assert_equal UPGRADED_CONTROLLER, read(path)
-  assert_equal read("fresh/shop/config/routes.rb"), read("edited/config/routes.rb")
+  assert_equal fresh_routes, read("edited/config/routes.rb")
 end
 
 test "--confirmable over a 0.4 application adds all seven columns and confirms the users there" do

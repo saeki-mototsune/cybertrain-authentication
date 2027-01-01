@@ -3205,5 +3205,5 @@ identical config/app.rb (base_url already declared)
 identical bin/drawn.rb (require "cybertrain/jobs", require "cybertrain/mailer", require "cybertrain/mailer/later", require "cybertrain/rate_limit")
 identical bin/db.rb (require "cybertrain/jobs", require "cybertrain/mailer", require "cybertrain/mailer/later", require "cybertrain/rate_limit")
 identical config/deploy.yml (the worker role)
-ok   a routes file written for Rails gets the same lines
-60 tests, 1675 assertions, 0 failures
+ok   a routes file that starts with Cybertrain::Routes.draw gets the same lines
+60 tests, 1677 assertions, 0 failures

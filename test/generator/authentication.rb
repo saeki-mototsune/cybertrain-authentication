@@ -448,11 +448,11 @@ test "ApplicationController that already defines require_authentication (0.4's b
   assert_equal legacy, read("legacy/app/controllers/application_controller.rb")
   # Without require_admin in ApplicationController, the jobs page stays a comment.
   assert_equal false, Cybertrain::Generators::Authentication.enable_jobs_page("legacy/config/routes.rb", "legacy/app/controllers/application_controller.rb")
-  assert_equal "Cybertrain::Routes.draw do\n  # jobs_page \"/admin/jobs\", before_action: :require_admin\nend\n", read("legacy/config/routes.rb")
+  assert_equal "Rails.application.routes.draw do\n  # jobs_page \"/admin/jobs\", before_action: :require_admin\nend\n", read("legacy/config/routes.rb")
   # Once it includes the concern, the jobs page is drawn behind require_admin.
   File.write("legacy/app/controllers/application_controller.rb", "class ApplicationController < Cybertrain::Controller\n  include Authentication\nend\n")
   assert_equal true, Cybertrain::Generators::Authentication.enable_jobs_page("legacy/config/routes.rb", "legacy/app/controllers/application_controller.rb")
-  assert_equal "Cybertrain::Routes.draw do\n  jobs_page \"/admin/jobs\", before_action: :require_admin, skip_before_action: :require_authentication\nend\n", read("legacy/config/routes.rb")
+  assert_equal "Rails.application.routes.draw do\n  jobs_page \"/admin/jobs\", before_action: :require_admin, skip_before_action: :require_authentication\nend\n", read("legacy/config/routes.rb")
   assert_equal false, Cybertrain::Generators::Authentication.enable_jobs_page("legacy/config/routes.rb", "legacy/app/controllers/application_controller.rb")
   # The explicit line commented out is drawn the same; a line with other
   # options, or an already drawn page without the skip, is left alone.
@@ -920,7 +920,7 @@ end
 
 test "the routes and the layout's nav are inserted" do
   assert_equal <<~RUBY, read("shop/config/routes.rb")
-    Cybertrain::Routes.draw do
+    Rails.application.routes.draw do
       resource :session, only: [:new, :create, :destroy]
       resources :passwords, param: :token, only: [:new, :create, :edit, :update]
       resource :account, only: [:edit, :update, :destroy]
@@ -1248,7 +1248,7 @@ test "the generator runs after a scaffold, with migration versions that follow" 
   assert_includes created, "db/migrate/20260925120001_create_users.rb"
   assert_includes created, "db/migrate/20260925120002_create_sessions.rb"
   assert_equal <<~RUBY, read("store/config/routes.rb")
-    Cybertrain::Routes.draw do
+    Rails.application.routes.draw do
       resource :session, only: [:new, :create, :destroy]
       resources :passwords, param: :token, only: [:new, :create, :edit, :update]
       resource :account, only: [:edit, :update, :destroy]
@@ -1309,7 +1309,7 @@ test "--invite-only writes the user command and /setup instead of the sign-up pa
   assert sign_in_view.end_with?("  </div>\n<% end %>\n\n<p><%= link_to t(\".forgot_password\"), new_password_path %></p>\n"), sign_in_view
   assert sign_in_view.index("sign_up").nil?
   assert_equal <<~RUBY, read("club/config/routes.rb")
-    Cybertrain::Routes.draw do
+    Rails.application.routes.draw do
       resource :session, only: [:new, :create, :destroy]
       resources :passwords, param: :token, only: [:new, :create, :edit, :update]
       resource :account, only: [:edit, :update, :destroy]
@@ -2440,7 +2440,7 @@ test "--confirmable writes the confirmation files and columns" do
                   "    <% unless @pending_email.empty? %>\n" \
                   "      <p class=\"hint\"><%= t(\".pending\", email_address: @pending_email) %></p>\n    <% end %>\n  </div>\n"
   assert_includes read("conf/config/routes.rb"), <<~RUBY
-    Cybertrain::Routes.draw do
+    Rails.application.routes.draw do
       resource :session, only: [:new, :create, :destroy]
       resources :passwords, param: :token, only: [:new, :create, :edit, :update]
       resources :confirmations, param: :token, only: [:new, :create, :show]
@@ -2798,7 +2798,7 @@ test "a tree that is not an app, or whose ApplicationController was rewritten, i
   assert_equal 1, status
   refute File.exist?("broken/app/models/user.rb")
   assert_equal ["db/migrate/.keep"].size, Dir.children("broken/db/migrate").size
-  assert_equal "Cybertrain::Routes.draw do\n  # jobs_page \"/admin/jobs\", before_action: :require_admin\nend\n", read("broken/config/routes.rb")
+  assert_equal "Rails.application.routes.draw do\n  # jobs_page \"/admin/jobs\", before_action: :require_admin\nend\n", read("broken/config/routes.rb")
 end
 
 test "the User model's errors and labels are in the bundled en and ja dictionaries too" do
@@ -2812,19 +2812,21 @@ test "the User model's errors and labels are in the bundled en and ja dictionari
   end
 end
 
-test "a routes file written for Rails gets the same lines" do
+test "a routes file that starts with Cybertrain::Routes.draw gets the same lines" do
   rails = "Rails.application.routes.draw do\n"
   ours = "Cybertrain::Routes.draw do\n"
   Cybertrain::CLI::NewApp.create("drawn", "{ path = \"../cybertrain\" }")
   path = "drawn/config/routes.rb"
   given = read(path)
+  assert given.start_with?(rails)
   written = [ours, rails].map do |line|
-    File.write(path, given.sub(ours, line))
+    File.write(path, given.sub(rails, line))
     # The other files stay as the first run wrote them.
     2.times { Cybertrain::Generators::Authentication.generate("drawn", false, true) }
     read(path)
   end
   assert_equal written[0].sub(ours, rails), written[1]
+  assert_includes written[0], "#{ours}  resource :session"
   assert_includes written[1], "#{rails}  resource :session"
 end
 
