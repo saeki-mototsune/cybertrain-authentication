@@ -397,7 +397,7 @@ module Cybertrain
         result = CLI::Authentication::GenerateResult.new(Array.new(0) { "" }, Array.new(0) { "" }, Array.new(0) { "" }, Array.new(0) { "" })
         CLI::Authentication.record_migration(result, root, migration_path(root, "users"), users_migration(confirmable))
         CLI::Authentication.record_migration(result, root, migration_path(root, "sessions"), sessions_migration)
-        add_columns = add_columns_migration(root, confirmable)
+        add_columns = add_columns_migration(root, confirmable, adapter)
         CLI::Authentication.record_migration(result, root, add_columns_path(root), add_columns) unless add_columns.empty?
         # Until these two are changed, they do not ask for a confirmation: the
         # concern's start_new_session_for still refuses an unconfirmed account
@@ -519,8 +519,10 @@ module Cybertrain
       # or "" when none is missing. When it adds users.confirmed_at, the
       # users already there count as confirmed (since they were created):
       # they signed up when nobody was asked to confirm, and would
-      # otherwise never sign in again.
-      def self.add_columns_migration(root, confirmable)
+      # otherwise never sign in again. `adapter` ("sqlite" or "mysql",
+      # Gen::Dialect.in_source) spells the current time, for a user whose
+      # created_at is NULL.
+      def self.add_columns_migration(root, confirmable, adapter = "sqlite")
         lines = missing_column_lines(root, confirmable)
         return "" if lines.empty?
 
@@ -533,11 +535,12 @@ module Cybertrain
         out << "  def change\n"
         lines.each { |line| out << line }
         if confirmable && !column_present?(root, "users", "confirmed_at")
+          now = adapter == "mysql" ? "UTC_TIMESTAMP(6)" : "strftime('%Y-%m-%d %H:%M:%S', 'now')"
           out << "    # The users already here signed up when nobody was asked to\n"
           out << "    # confirm an address: they count as confirmed since they were\n"
           out << "    # created, or none of them could sign in again.\n"
           out << "    reversible do |dir|\n"
-          out << "      dir.up { execute \"UPDATE users SET confirmed_at = COALESCE(created_at, strftime('%Y-%m-%d %H:%M:%S', 'now')) WHERE confirmed_at IS NULL\" }\n"
+          out << "      dir.up { execute \"UPDATE users SET confirmed_at = COALESCE(created_at, #{now}) WHERE confirmed_at IS NULL\" }\n"
           out << "    end\n"
         end
         out << "  end\n"

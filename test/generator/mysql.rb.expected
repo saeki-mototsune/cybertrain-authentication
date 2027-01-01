@@ -86,8 +86,132 @@ identical bin/store.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybert
 identical bin/db.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
 insert config/deploy.yml (the worker role, uncommented)
 ok   generate authentication --confirmable on MySQL: the duplicate by class, the race trigger, the first-run lock
+create spin.toml
+create .gitignore
+create .env.example
+create README.md
+create AGENTS.md
+create CLAUDE.md
+create config/app.rb
+create config/environments/development.rb
+create config/environments/test.rb
+create config/environments/production.rb
+create config/routes.rb
+create config/locales/en.yml
+create db/schema.rb
+create db/migrate/.keep
+create app/controllers/application_controller.rb
+create app/models/application_record.rb
+create app/helpers/.keep
+create app/jobs/.keep
+create lib/tasks/.keep
+create app/assets/stylesheets/application.css
+create app/assets/images/.keep
+create app/javascript/application.js
+create config/importmap.rb
+create app/views/layouts/application.html.erb
+create public/404.html
+create public/500.html
+create public/up.html
+create bin/grown.rb
+create bin/gen.rb
+create bin/db.rb
+create Dockerfile
+create .dockerignore
+create config/deploy.yml
+create .kamal/secrets
+create .github/workflows/ci.yml
+create gen/.keep
+create gen/route_files.rb
+create storage/.keep
+create tmp/.keep
+create test/test_helper.rb
+create test/integration/health_test.rb
+create test/fixtures/.keep
+create test/support/.keep
+create db/migrate/20260925120000_create_users.rb
+create db/migrate/20260925120001_create_sessions.rb
+create app/models/user.rb
+create app/models/session.rb
+create app/controllers/concerns/authentication.rb
+create app/controllers/sessions_controller.rb
+create app/controllers/registrations_controller.rb
+create app/controllers/passwords_controller.rb
+create app/controllers/accounts_controller.rb
+create app/mailers/passwords_mailer.rb
+create lib/tasks/user.rake
+create app/views/sessions/new.html.erb
+create app/views/sessions/_nav.html.erb
+create app/views/registrations/new.html.erb
+create app/views/passwords/new.html.erb
+create app/views/passwords/edit.html.erb
+create app/views/mail/_password_reset.html.erb
+create app/views/accounts/edit.html.erb
+create test/fixtures/users.yml
+create test/support/session_test_helper.rb
+create test/models/user_test.rb
+create test/controllers/sessions_controller_test.rb
+create test/controllers/registrations_controller_test.rb
+create test/controllers/passwords_controller_test.rb
+create test/controllers/accounts_controller_test.rb
+create test/integration/remember_me_test.rb
+create test/integration/lockout_test.rb
+create test/integration/admin_test.rb
+insert app/controllers/application_controller.rb (include Authentication)
+route resource :session, resources :passwords, resource :account, get/post /sign_up
+route jobs_page "/admin/jobs", before_action: :require_admin, skip_before_action: :require_authentication
+insert app/views/layouts/application.html.erb (<%= render "sessions/nav" %>)
+insert test/test_helper.rb (include SessionTestHelper)
+insert config/app.rb (GROWN_BASE_URL)
+identical bin/grown.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+identical bin/db.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+insert config/deploy.yml (the worker role, uncommented)
+exist db/migrate/20260925120000_create_users.rb
+identical db/migrate/20260925120001_create_sessions.rb
+create db/migrate/20260925120002_add_authentication_columns.rb
+manual  app/models/user.rb (diff below)
+identical app/models/session.rb
+manual  app/controllers/concerns/authentication.rb (diff below)
+manual  app/controllers/sessions_controller.rb (diff below)
+manual  app/controllers/registrations_controller.rb (diff below)
+manual  app/controllers/passwords_controller.rb (diff below)
+create app/controllers/confirmations_controller.rb
+manual  app/controllers/accounts_controller.rb (diff below)
+identical app/mailers/passwords_mailer.rb
+create app/mailers/confirmations_mailer.rb
+manual  lib/tasks/user.rake (diff below)
+manual  app/views/sessions/new.html.erb (diff below)
+identical app/views/sessions/_nav.html.erb
+identical app/views/registrations/new.html.erb
+identical app/views/passwords/new.html.erb
+identical app/views/passwords/edit.html.erb
+identical app/views/mail/_password_reset.html.erb
+create app/views/confirmations/new.html.erb
+create app/views/mail/_confirmation.html.erb
+manual  app/views/accounts/edit.html.erb (diff below)
+manual  test/fixtures/users.yml (diff below)
+identical test/support/session_test_helper.rb
+identical test/models/user_test.rb
+identical test/controllers/sessions_controller_test.rb
+manual  test/controllers/registrations_controller_test.rb (diff below)
+identical test/controllers/passwords_controller_test.rb
+manual  test/controllers/accounts_controller_test.rb (diff below)
+create test/controllers/confirmations_controller_test.rb
+identical test/integration/remember_me_test.rb
+identical test/integration/lockout_test.rb
+identical test/integration/admin_test.rb
+identical app/controllers/application_controller.rb (include Authentication)
+route resources :confirmations, delete /account/pending_email
+identical config/routes.rb (jobs_page "/admin/jobs", before_action: :require_admin, skip_before_action: :require_authentication)
+identical app/views/layouts/application.html.erb (nav already rendered)
+identical test/test_helper.rb (includes SessionTestHelper)
+identical config/app.rb (base_url already declared)
+identical bin/grown.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+identical bin/db.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrain/mailer, cybertrain/mailer/later, cybertrain/rate_limit)
+identical config/deploy.yml (the worker role)
+ok   --confirmable over an application on MySQL confirms the users there in MySQL's SQL
 ok   the generated account test checks the refused deletion by the adapter's own error
 ok   the generated user command and first-run test connect to DATABASE_URL's database on MySQL
 ok   the generated account test makes its notes table in the adapter's DDL
 ok   the generated lockout UPDATE sets the lock first on MySQL, which assigns left to right
-5 tests, 30 assertions, 0 failures
+6 tests, 33 assertions, 0 failures

@@ -39,6 +39,17 @@ test "generate authentication --confirmable on MySQL: the duplicate by class, th
   assert_includes first_run, "test \"two first-run setups at once create one account\" do"
 end
 
+test "--confirmable over an application on MySQL confirms the users there in MySQL's SQL" do
+  Cybertrain::CLI::NewApp.create("grown", "{ path = \"../cybertrain\" }", "mysql")
+  Cybertrain::Generators::Authentication.generate_with_result("grown")
+  Cybertrain::Generators::Authentication.generate_with_result("grown", false, true)
+  migration = read(Dir.glob("grown/db/migrate/*_add_authentication_columns.rb").fetch(0))
+  assert_includes migration, "    add_column \"users\", \"confirmed_at\", :datetime\n"
+  assert_includes migration, "      dir.up { execute \"UPDATE users SET confirmed_at = COALESCE(created_at, UTC_TIMESTAMP(6)) " \
+                             "WHERE confirmed_at IS NULL\" }\n"
+  assert_nil migration.index("strftime")
+end
+
 test "the generated account test checks the refused deletion by the adapter's own error" do
   sqlite = Cybertrain::Generators::Authentication.accounts_controller_test(false)
   assert_equal sqlite, Cybertrain::Generators::Authentication.accounts_controller_test(false, "sqlite")
