@@ -1813,7 +1813,7 @@ module Cybertrain
                 known = response
                 follow_redirect!
                 known_page = response.body
-                assert_enqueued_jobs 1, "cybertrain mail"
+                assert_enqueued_jobs 1, only: "cybertrain mail"
                 request_reset("nobody@example.com", "evil.example")
                 unknown = response
                 assert_equal 303, known.status
@@ -1825,7 +1825,7 @@ module Cybertrain
                 assert_includes known_page, SENT
                 assert_includes response.body, SENT
                 # One mail, for the registered address only.
-                assert_enqueued_jobs 1, "cybertrain mail"
+                assert_enqueued_jobs 1, only: "cybertrain mail"
               end
               assert_equal 1, perform_enqueued_jobs
               link = last_mail_link
@@ -1909,7 +1909,7 @@ module Cybertrain
                 Cybertrain::Request.trusted_proxy = trusted
                 Cybertrain::Request.trusted_proxies = proxies
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "password reset mail not sent: the request came over http; set @BASE_URL_ENV@ to the https address (or CYBERTRAIN_TRUSTED_PROXY behind a TLS proxy)\n"
               # Production with base_url: base_url, whatever the Host.
@@ -1929,7 +1929,7 @@ module Cybertrain
                 follow_redirect!
                 assert_includes response.body, SENT
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "password reset mail not sent: set @BASE_URL_ENV@ (or CYBERTRAIN_HOSTS)\n"
             end
@@ -1954,7 +1954,7 @@ module Cybertrain
                 follow_redirect!
                 assert_includes response.body, SENT
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "password reset mail not sent: set @BASE_URL_ENV@ (or CYBERTRAIN_HOSTS)\n"
               assert log.string.index("evil.example").nil?
@@ -1977,7 +1977,7 @@ module Cybertrain
                 assert_equal refused.header("Location"), response.header("Location")
                 assert_equal refused.body, response.body
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "password reset mail not sent: the to address contains a space, a control character or a non-ASCII byte\n"
             end
@@ -2144,7 +2144,7 @@ module Cybertrain
               with_config("test", NO_HOSTS, "https://shop.example/") do
                 request_reset("one@example.com")
               end
-              assert_enqueued_jobs 1, "cybertrain mail"
+              assert_enqueued_jobs 1, only: "cybertrain mail"
               # The sender is Config#smtp_from (CYBERTRAIN_SMTP_FROM): set here,
               # so that the mail's is pinned whatever the environment gives.
               from = Cybertrain.config.smtp_from
@@ -2184,7 +2184,7 @@ module Cybertrain
                 assert_redirected_to "/passwords/new"
                 follow_redirect!
                 assert_includes response.body, "<p class=\"alert\">Try again later.</p>"
-                assert_no_enqueued_jobs "cybertrain mail"
+                assert_no_enqueued_jobs only: "cybertrain mail"
                 Cybertrain::RateLimit.reset_all!
               end
             end
@@ -2893,7 +2893,7 @@ module Cybertrain
               dee = User.find_by(email_address: "dee@example.com")
               refute dee.nil?
               assert_equal true, dee.confirmed?
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               post "/session", params: { email_address: "dee@example.com", password: "s3cr3t-s3cr3t" }
               assert_redirected_to "/"
               # A new password for a user who exists leaves the confirmation as it was.
@@ -3044,7 +3044,7 @@ module Cybertrain
               assert_includes response.body, "<p class=\"hint\">Waiting for confirmation: one@new.example</p>"
               assert_equal "one@new.example", User.find(ann.id).unconfirmed_email
               # The mail goes to the new address.
-              assert_enqueued_jobs 1, "cybertrain mail"
+              assert_enqueued_jobs 1, only: "cybertrain mail"
               assert_equal 1, perform_enqueued_jobs
               mail = Cybertrain::Mailer.deliveries.last
               refute mail.nil?
@@ -3300,7 +3300,7 @@ module Cybertrain
               follow_redirect!
               assert_includes response.body, SENT
               # One mail, to the address that waits; its link confirms it.
-              assert_enqueued_jobs 1, "cybertrain mail"
+              assert_enqueued_jobs 1, only: "cybertrain mail"
               assert_equal 1, perform_enqueued_jobs
               mail = Cybertrain::Mailer.deliveries.last
               refute mail.nil?
@@ -3313,7 +3313,7 @@ module Cybertrain
               send_again("ann@example.com")
               assert_equal known.header("Location"), response.header("Location")
               assert_equal known.body, response.body
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
             end
 
             test "send again: a refused address, no safe base and the rate limit" do
@@ -3332,7 +3332,7 @@ module Cybertrain
                 assert_equal refused.header("Location"), response.header("Location")
                 assert_equal refused.body, response.body
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "confirmation mail not sent: the to address contains a space, a control character or a non-ASCII byte\n"
               # Production with neither base_url nor CYBERTRAIN_HOSTS: no mail, an
@@ -3344,7 +3344,7 @@ module Cybertrain
                 follow_redirect!
                 assert_includes response.body, SENT
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               assert_includes log.string, " ERROR "
               assert_includes log.string, "confirmation mail not sent: set @BASE_URL_ENV@ (or CYBERTRAIN_HOSTS)\n"
               # Ten requests per client address, then the form again for a while.
@@ -3359,7 +3359,7 @@ module Cybertrain
               assert_redirected_to "/confirmations/new"
               follow_redirect!
               assert_includes response.body, "<p class=\"alert\">Try again later.</p>"
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               Cybertrain::RateLimit.reset_all!
             end
 
@@ -3374,13 +3374,13 @@ module Cybertrain
                 post "/confirmations", params: { email_address: "ann@example.com" }
                 assert_response :forbidden
               end
-              assert_no_enqueued_jobs "cybertrain mail"
+              assert_no_enqueued_jobs only: "cybertrain mail"
               with_forgery_protection do
                 get "/confirmations/new"
                 post "/confirmations", params: { authenticity_token: authenticity_token_in(response.body), email_address: "ann@example.com" }
                 assert_redirected_to "/session/new"
               end
-              assert_enqueued_jobs 1, "cybertrain mail"
+              assert_enqueued_jobs 1, only: "cybertrain mail"
               # A new address waiting on one's account.
               one = users(:one)
               sign_in_as one
@@ -3483,7 +3483,7 @@ module Cybertrain
             assert_nil user.confirmed_at
             assert_nil user.unconfirmed_email
             assert_equal 0, Session.count
-            assert_enqueued_jobs 1, "cybertrain mail"
+            assert_enqueued_jobs 1, only: "cybertrain mail"
             from = Cybertrain.config.smtp_from
             begin
               Cybertrain.config.smtp_from = "set-by-this-test@example.org"
@@ -3525,7 +3525,7 @@ module Cybertrain
             assert_redirected_to "/"
             assert_equal true, User.first.confirmed?
             assert signed_in?("ann@example.com")
-            assert_no_enqueued_jobs "cybertrain mail"
+            assert_no_enqueued_jobs only: "cybertrain mail"
             # Signed out, the same password signs in again.
             sign_out
             post "/session", params: { email_address: "ann@example.com", password: "s3cr3t-s3cr3t" }
