@@ -49,10 +49,11 @@ jobs:
           fi
           echo "application=$application" | tee -a "$GITHUB_OUTPUT"
 
-  # What the generator writes, which needs Ruby alone.
+  # What the generator writes, as `spin publish` runs it: the tests need Ruby
+  # alone, and `spin test` starts them.
   generator:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,7 +69,10 @@ jobs:
           ruby-version: "3.3"
       - name: Install the libraries CyberTrain loads
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
-      - run: script/generator-test
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - run: spin test
 
   # An application with the generated authentication, built, tested, served
   # and driven by curl; and the generator over an application of 0.4. One

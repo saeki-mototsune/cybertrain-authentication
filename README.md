@@ -84,6 +84,7 @@ signed links, the session and its lifetime, `rate_limit`, the mailers,
 ## Development
 
 ```sh
+spin test                              # script/generator-test: what `spin publish` asks for
 script/generator-test                  # every test; they need Ruby and no Spinel
 script/generator-test upgrade check    # these ones
 script/application-e2e signup          # an application, end to end
