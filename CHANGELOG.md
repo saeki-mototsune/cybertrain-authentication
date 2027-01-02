@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+
+- The generated tests name the mail job as Rails' assertions do,
+  `assert_enqueued_jobs 1, only: "cybertrain mail"`. It needs CyberTrain's main
+  from f4e78deb. In tests an earlier version wrote, put `only:` before
+  `"cybertrain mail"`: that main still takes the word as a second argument, and
+  CyberTrain 0.7.0 will not.
+
 ## 0.1.5
 
 - `--confirmable` over an application on MySQL that has its users already: the

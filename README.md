@@ -9,7 +9,7 @@ package that holds the generator and nothing else, so no program compiles any
 of it.
 
 ```sh
-cybertrain spin add cybertrain-authentication --git https://github.com/saeki-mototsune/cybertrain-authentication --ref v0.1.5
+cybertrain spin add cybertrain-authentication --git https://github.com/saeki-mototsune/cybertrain-authentication --ref v0.1.6
 cybertrain generate authentication
 cybertrain db migrate
 cybertrain server      # then open /sign_up
