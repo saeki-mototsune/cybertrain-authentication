@@ -86,9 +86,9 @@ build_check_test() {
   fi
   test -x dist/shop || fail "no dist/shop"
   step "gen --check"
-  # The gen binary `cybertrain build` just ran, not `spin run gen`: spin
-  # would compile gen again, gen/views.rb being newer than the binary.
-  if ! ./build/bin/gen --check > gen-check.log 2>&1; then
+  # gen/ is what gen would write. Not `./build/bin/gen --check`: the CLI runs
+  # a stale gen by the ruby on PATH and then leaves no binary.
+  if ! cybertrain check > gen-check.log 2>&1; then
     cat gen-check.log >&2
     fail "gen --check"
   fi
